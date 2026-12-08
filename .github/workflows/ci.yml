@@ -44,8 +44,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/*.unit.cjs
       - run: npx playwright test
-      - run: npx playwright test
+      # Cloudflare sometimes answers GitHub's runners with a bot challenge
+      # instead of the site. That says nothing about the site, so skip with a warning.
+      - id: live
         if: github.event_name == 'schedule'
+        run: |
+          if curl -sS -m 30 -o /dev/null -D - https://wikigolf.app/ | grep -qi '^cf-mitigated: *challenge'; then
+            echo "::warning::Cloudflare challenged this runner, so the live site was not tested"
+            echo "blocked=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: npx playwright test
+        if: github.event_name == 'schedule' && steps.live.outputs.blocked != 'true'
         env: { BASE_URL: "https://wikigolf.app" }
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -56,7 +65,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - id: live
+        run: |
+          if curl -sS -m 30 -o /dev/null -D - https://wikigolf.app/ | grep -qi '^cf-mitigated: *challenge'; then
+            echo "::warning::Cloudflare challenged this runner, so Lighthouse did not run"
+            echo "blocked=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: treosh/lighthouse-ci-action@v12
+        if: steps.live.outputs.blocked != 'true'
         with:
           configPath: ./lighthouserc.json
           uploadArtifacts: true
