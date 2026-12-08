@@ -1477,8 +1477,7 @@ fn derive_region_names(
     let mut seen: HashMap<i32, usize> = HashMap::new();
     let mut tally: HashMap<i32, HashMap<&str, u32>> = HashMap::new();
 
-    for id in 0..n {
-        let c = l.community[id];
+    for (id, &c) in l.community.iter().enumerate().take(n) {
         let count = seen.entry(c).or_default();
         if *count >= SAMPLE_PER_REGION {
             continue;

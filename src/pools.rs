@@ -202,9 +202,9 @@ impl Pools {
 
         let (mut cd, mut cp, mut cs, mut ct, mut cr) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for di in 0..3 {
+        for (di, by_par) in self.buckets.iter().enumerate() {
             let (_, min_len) = diff_from_index(di).rules();
-            for (off, bucket) in self.buckets[di].iter().enumerate() {
+            for (off, bucket) in by_par.iter().enumerate() {
                 for &(s, t, routes) in bucket {
                     cd.push(di as u8);
                     cp.push((min_len + off) as u8);
